@@ -1,0 +1,529 @@
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel Financeiro — ONG</title>
+<style>
+:root {
+  --verde:    #2D7D6F;
+  --verde-cl: #D6EDE9;
+  --coral:    #C84B3A;
+  --coral-cl: #FAE3E0;
+  --ambar:    #D4832A;
+  --ambar-cl: #FDF0DC;
+  --bg:       #F4F8F6;
+  --surface:  #FFFFFF;
+  --border:   #E0EBE8;
+  --txt:      #1A2421;
+  --muted:    #6E9A92;
+  --shadow:   0 1px 3px rgba(26,36,33,.08), 0 4px 16px rgba(26,36,33,.05);
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0E1A17;--surface:#162622;--border:#243D38;--txt:#E4EFEC;--muted:#5A8A82;
+  --verde-cl:#163028;--coral-cl:#2C1512;--ambar-cl:#2C1E08;
+  --shadow:0 1px 3px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.2);
+}}
+:root[data-theme="dark"]{
+  --bg:#0E1A17;--surface:#162622;--border:#243D38;--txt:#E4EFEC;--muted:#5A8A82;
+  --verde-cl:#163028;--coral-cl:#2C1512;--ambar-cl:#2C1E08;
+  --shadow:0 1px 3px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.2);
+}
+:root[data-theme="light"]{
+  --bg:#F4F8F6;--surface:#FFFFFF;--border:#E0EBE8;--txt:#1A2421;--muted:#6E9A92;
+  --verde-cl:#D6EDE9;--coral-cl:#FAE3E0;--ambar-cl:#FDF0DC;
+  --shadow:0 1px 3px rgba(26,36,33,.08),0 4px 16px rgba(26,36,33,.05);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px}
+body{font-family:-apple-system,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--txt);line-height:1.5;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+
+.header{background:var(--verde);color:#fff;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.header-left h1{font-size:1.05rem;font-weight:700}
+.header-left p{font-size:.75rem;opacity:.75;margin-top:1px}
+.header-right{display:flex;align-items:center;gap:10px}
+.theme-btn{background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:8px;padding:7px 14px;font-size:.8rem;font-weight:600;transition:background .2s}
+.theme-btn:hover{background:rgba(255,255,255,.25)}
+.sync-badge{font-size:.72rem;font-weight:600;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.15);color:#fff;display:flex;align-items:center;gap:5px}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:#fff;flex-shrink:0}
+.sync-dot.ok{background:#7fffcf}
+.sync-dot.saving{background:#ffd97f;animation:pulse .8s infinite}
+.sync-dot.error{background:#ff7f7f}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+.summary-bar{display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--surface);border-bottom:1px solid var(--border)}
+.sum-item{padding:13px 20px;text-align:center;border-right:1px solid var(--border)}
+.sum-item:last-child{border-right:none}
+.sum-item .si-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.sum-item .si-val{font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:2px}
+.si-val.positivo{color:var(--verde)}
+.si-val.negativo{color:var(--coral)}
+.positivo{color:var(--verde)}
+.negativo{color:var(--coral)}
+
+.main{display:grid;grid-template-columns:1fr 300px 1fr;gap:16px;padding:16px 16px 28px;max-width:1280px;margin:0 auto}
+
+.card{background:var(--surface);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.card-head{padding:13px 16px 11px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-head h2{font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em}
+.card-head h2.entrada{color:var(--verde)}
+.card-head h2.saida{color:var(--coral)}
+.total-badge{font-size:.92rem;font-weight:800;font-variant-numeric:tabular-nums}
+.total-badge.e{color:var(--verde)}
+.total-badge.s{color:var(--coral)}
+
+.trow{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--border);transition:background .15s}
+.trow:last-child{border-bottom:none}
+.trow:hover{background:var(--bg)}
+.trow .t-name{font-size:.85rem;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dia-edit{width:46px;font-size:.75rem;font-weight:700;border:1px solid var(--border);border-radius:4px;padding:3px 5px;background:var(--surface);color:var(--txt);text-align:center;font-variant-numeric:tabular-nums}
+.dia-edit:focus{outline:none;border-color:var(--verde)}
+.val-input{width:100px;text-align:right;border:1px solid transparent;border-radius:6px;padding:4px 6px;background:transparent;color:var(--txt);font:inherit;font-size:.88rem;font-weight:700;font-variant-numeric:tabular-nums;transition:border-color .2s,background .2s}
+.val-input:focus{border-color:var(--verde);background:var(--verde-cl);outline:none}
+.trow.saida .val-input:focus{border-color:var(--coral);background:var(--coral-cl)}
+.rm-btn{background:none;border:none;color:var(--muted);font-size:.95rem;padding:2px 4px;line-height:1;transition:color .15s;flex-shrink:0}
+.rm-btn:hover{color:var(--coral)}
+.val-group{display:flex;align-items:center;gap:2px}
+.val-rs{font-size:.78rem;color:var(--muted);font-weight:600;flex-shrink:0;user-select:none}
+
+.saldo-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:9px 16px;border-bottom:2px solid var(--verde);background:var(--verde-cl)}
+.saldo-row .sr-label{font-size:.85rem;font-weight:700;color:var(--verde)}
+.saldo-row .sr-dia{font-size:.68rem;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(45,125,111,.18);color:var(--verde);white-space:nowrap}
+
+.add-row{padding:8px 14px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.add-nome{flex:1 1 120px;min-width:80px;border:1px dashed var(--border);border-radius:6px;padding:6px 9px;background:transparent;color:var(--txt);font:inherit;font-size:.83rem}
+.add-nome:focus{outline:none;border-color:var(--verde)}
+.add-dia{width:50px;text-align:center;border:1px dashed var(--border);border-radius:6px;padding:6px 5px;background:transparent;color:var(--txt);font:inherit;font-size:.83rem;font-variant-numeric:tabular-nums}
+.add-dia:focus{outline:none;border-color:var(--verde)}
+.add-val{width:100px;text-align:right;border:1px dashed var(--border);border-radius:6px;padding:6px 8px;background:transparent;color:var(--txt);font:inherit;font-size:.83rem;font-variant-numeric:tabular-nums}
+.add-val:focus{outline:none;border-color:var(--verde)}
+.add-btn{background:var(--verde);color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:.78rem;font-weight:700;flex-shrink:0;transition:opacity .2s}
+.add-btn:hover{opacity:.85}
+.add-hint{font-size:.68rem;color:var(--muted);width:100%;padding:0 2px}
+
+.chart-center{display:flex;flex-direction:column;gap:14px}
+.chart-card{background:var(--surface);border-radius:12px;box-shadow:var(--shadow);padding:16px;text-align:center}
+.chart-card h3{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px}
+.chart-wrap{position:relative;display:inline-block}
+.chart-wrap canvas{display:block}
+.chart-center-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+.chart-center-label .cl-val{font-size:.9rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.chart-center-label .cl-sub{font-size:.62rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.legend{display:flex;flex-direction:column;gap:4px;margin-top:8px;text-align:left}
+.leg-item{display:flex;align-items:center;gap:7px;font-size:.75rem}
+.leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.leg-name{flex:1;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leg-val{font-weight:700;font-variant-numeric:tabular-nums}
+.leg-pct{color:var(--muted);font-size:.68rem}
+
+.resultado-card{background:var(--surface);border-radius:12px;box-shadow:var(--shadow);padding:16px}
+.resultado-card h3{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:12px}
+.res-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)}
+.res-row:last-child{border-bottom:none}
+.res-row .rr-label{font-size:.83rem;color:var(--muted)}
+.res-row .rr-val{font-size:.9rem;font-weight:800;font-variant-numeric:tabular-nums}
+
+.alerta-card{background:var(--ambar-cl);border-radius:12px;border:1px solid rgba(212,131,42,.25);padding:14px}
+.alerta-row{display:flex;justify-content:space-between;font-size:.8rem;padding:3px 0}
+.alerta-row .ar-label{color:var(--txt);opacity:.8}
+.alerta-row .ar-val{font-weight:700;font-variant-numeric:tabular-nums;color:var(--ambar)}
+
+.loading-overlay{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:999}
+.loading-overlay.hidden{display:none}
+.spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--verde);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-overlay p{color:var(--muted);font-size:.88rem}
+
+@media(max-width:860px){
+  .main{grid-template-columns:1fr;padding:10px 10px 24px}
+  .summary-bar{grid-template-columns:1fr}
+  .sum-item{border-right:none;border-bottom:1px solid var(--border);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;text-align:left}
+  .sum-item:last-child{border-bottom:none}
+  .sum-item .si-val{font-size:1.05rem}
+  .header{padding:13px 14px}
+  .trow{gap:5px;padding:9px 12px}
+  .saldo-row{padding:9px 12px}
+  .add-row{padding:8px 12px;gap:6px}
+  .chart-wrap canvas{width:190px!important;height:190px!important}
+}
+</style>
+
+<!-- Loading -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <p>Carregando dados...</p>
+</div>
+
+<header class="header">
+  <div class="header-left">
+    <h1>Painel Financeiro — ONG</h1>
+    <p>Toque em qualquer valor para editar — salva automaticamente</p>
+  </div>
+  <div class="header-right">
+    <div class="sync-badge" id="sync-badge">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span id="sync-txt">Conectando...</span>
+    </div>
+    <button class="theme-btn" onclick="toggleTheme()">🌓 Tema</button>
+  </div>
+</header>
+
+<div class="summary-bar">
+  <div class="sum-item">
+    <div class="si-label">Total Entradas</div>
+    <div class="si-val positivo" id="sum-entradas">R$ 0</div>
+  </div>
+  <div class="sum-item">
+    <div class="si-label">Total Saídas</div>
+    <div class="si-val negativo" id="sum-saidas">R$ 0</div>
+  </div>
+  <div class="sum-item">
+    <div class="si-label">Resultado do Mês</div>
+    <div class="si-val" id="sum-resultado">R$ 0</div>
+  </div>
+</div>
+
+<div class="main">
+  <div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-head">
+        <h2 class="entrada">Entradas</h2>
+        <span class="total-badge e" id="total-entrada-badge">R$ 0</span>
+      </div>
+      <div id="entradas-list"></div>
+      <div class="add-row">
+        <input type="text" id="new-doador" class="add-nome" placeholder="Nome do doador">
+        <input type="number" id="new-dia-e" class="add-dia" placeholder="Dia" min="1" max="31">
+        <input type="text" id="new-valor-e" class="add-val" placeholder="0,00" inputmode="decimal">
+        <button class="add-btn" onclick="addEntrada()">+ Add</button>
+        <div class="add-hint">Dia de entrada + valor</div>
+      </div>
+    </div>
+    <div class="alerta-card" id="bloco-alertas"></div>
+  </div>
+
+  <div class="chart-center">
+    <div class="chart-card">
+      <h3>Composição das Entradas</h3>
+      <div class="chart-wrap">
+        <canvas id="chart-entradas" width="220" height="220"></canvas>
+        <div class="chart-center-label">
+          <div class="cl-val positivo" id="cl-entradas">R$ 0</div>
+          <div class="cl-sub">total</div>
+        </div>
+      </div>
+      <div class="legend" id="legend-entradas"></div>
+    </div>
+    <div class="chart-card">
+      <h3>Composição das Saídas</h3>
+      <div class="chart-wrap">
+        <canvas id="chart-saidas" width="220" height="220"></canvas>
+        <div class="chart-center-label">
+          <div class="cl-val negativo" id="cl-saidas">R$ 0</div>
+          <div class="cl-sub">total</div>
+        </div>
+      </div>
+      <div class="legend" id="legend-saidas"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-head">
+        <h2 class="saida">Saídas</h2>
+        <span class="total-badge s" id="total-saida-badge">R$ 0</span>
+      </div>
+      <div id="saidas-list"></div>
+      <div class="add-row">
+        <input type="text" id="new-despesa" class="add-nome" placeholder="Nome da despesa">
+        <input type="number" id="new-dia-s" class="add-dia" placeholder="Dia" min="1" max="31">
+        <input type="text" id="new-valor-s" class="add-val" placeholder="0,00" inputmode="decimal">
+        <button class="add-btn" style="background:var(--coral)" onclick="addSaida()">+ Add</button>
+        <div class="add-hint">Dia de vencimento + valor</div>
+      </div>
+    </div>
+
+    <div class="resultado-card">
+      <h3>Projeção do Mês</h3>
+      <div class="res-row"><span class="rr-label">Entradas</span><span class="rr-val positivo" id="res-entradas">R$ 0</span></div>
+      <div class="res-row"><span class="rr-label">Saídas</span><span class="rr-val negativo" id="res-saidas">R$ 0</span></div>
+      <div class="res-row"><span class="rr-label">Resultado</span><span class="rr-val" id="res-resultado">R$ 0</span></div>
+      <div class="res-row"><span class="rr-label">Saldo após o mês</span><span class="rr-val" id="res-saldo-final">R$ 0</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+<script>
+// ── FIREBASE CONFIG ──────────────────────────────────────────────
+const firebaseConfig = {
+  apiKey: "AIzaSyBOavtQUlXCaj05Y4HnqGd_7bkASKgYwCg",
+  authDomain: "ong-adrap.firebaseapp.com",
+  databaseURL: "https://ong-adrap-default-rtdb.firebaseio.com",
+  projectId: "ong-adrap",
+  storageBucket: "ong-adrap.firebasestorage.app",
+  messagingSenderId: "13013103296",
+  appId: "1:13013103296:web:fae5d686050b586f8ff325"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const ref = db.ref('painel');
+
+// ── ESTADO LOCAL ─────────────────────────────────────────────────
+let saldoAtual = 4260.93;
+let entradas = [
+  {id:1, nome:'Sergio',  valor:200,  dia:1},
+  {id:2, nome:'Eliane',  valor:200,  dia:1},
+  {id:3, nome:'Ivan',    valor:100,  dia:1},
+  {id:4, nome:'Maria',   valor:50,   dia:1},
+];
+let saidas = [
+  {id:1, nome:'Aluguel Casa 1',    valor:1116, dia:5},
+  {id:2, nome:'Aluguel Casa 2',    valor:1200, dia:5},
+  {id:3, nome:'Psicólogo',         valor:1200, dia:5},
+  {id:4, nome:'Assistente Social', valor:1200, dia:5},
+  {id:5, nome:'Telefone Vivo',     valor:60,   dia:5},
+  {id:6, nome:'Água',              valor:60,   dia:15},
+  {id:7, nome:'Luz',               valor:130,  dia:15},
+];
+let nextId = 100;
+
+// ── CORES ────────────────────────────────────────────────────────
+const CE = ['#2D7D6F','#3DA090','#5BBFB0','#7DD4C8','#9FE3DB','#2D9E8F','#1A5C55','#4ECDC4'];
+const CS = ['#C84B3A','#D46B5A','#D4832A','#DE9F56','#E08B7C','#B83C2B','#A33427','#EBB97E'];
+
+// ── FORMATO ──────────────────────────────────────────────────────
+function brl(v) {
+  return 'R$ ' + Math.abs(v).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function fmt(v) {
+  return v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function parse(s) {
+  if (!s) return 0;
+  const t = s.trim().replace(/[^\d,.]/g, '');
+  if (t.includes(',')) return parseFloat(t.replace(/\./g,'').replace(',','.')) || 0;
+  return parseFloat(t) || 0;
+}
+function sinalBrl(v) {
+  return (v < 0 ? '-' : v > 0 ? '+ ' : '') + brl(v);
+}
+
+// ── SYNC STATUS ──────────────────────────────────────────────────
+function setSyncStatus(status) {
+  const dot = document.getElementById('sync-dot');
+  const txt = document.getElementById('sync-txt');
+  dot.className = 'sync-dot ' + status;
+  txt.textContent = status === 'ok' ? 'Salvo' : status === 'saving' ? 'Salvando...' : 'Sem conexão';
+}
+
+// ── SAVE ─────────────────────────────────────────────────────────
+let saveTimer;
+function save() {
+  setSyncStatus('saving');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    ref.set({ saldoAtual, entradas, saidas })
+      .then(() => setSyncStatus('ok'))
+      .catch(() => setSyncStatus('error'));
+  }, 600);
+}
+
+// ── RENDER ───────────────────────────────────────────────────────
+function renderEntradas() {
+  const el = document.getElementById('entradas-list');
+  el.innerHTML = `
+    <div class="saldo-row">
+      <span class="sr-label">🏦 Saldo Bancário Atual</span>
+      <span class="sr-dia">Hoje</span>
+      <div class="val-group">
+        <span class="val-rs">R$</span>
+        <input class="val-input" style="border-color:rgba(45,125,111,.3);background:rgba(45,125,111,.06)"
+          value="${fmt(saldoAtual)}" inputmode="decimal"
+          oninput="saldoAtual=parse(this.value);recalc();save()"
+          onblur="this.value=fmt(saldoAtual)">
+      </div>
+    </div>` +
+    entradas.map(e => `
+    <div class="trow">
+      <span class="t-name">${e.nome}</span>
+      <input type="number" class="dia-edit" value="${e.dia}" min="1" max="31"
+        oninput="updEntDia(${e.id},this.value)">
+      <div class="val-group">
+        <span class="val-rs">R$</span>
+        <input class="val-input" value="${fmt(e.valor)}" inputmode="decimal"
+          oninput="updEnt(${e.id},parse(this.value))"
+          onblur="this.value=fmt(entradas.find(x=>x.id===${e.id})?.valor||0)">
+        <button class="rm-btn" onclick="rmEnt(${e.id})">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderSaidas() {
+  const el = document.getElementById('saidas-list');
+  el.innerHTML = saidas.map(s => `
+    <div class="trow saida">
+      <span class="t-name">${s.nome}</span>
+      <input type="number" class="dia-edit" value="${s.dia}" min="1" max="31"
+        style="border-color:rgba(212,131,42,.4)"
+        oninput="updSaiDia(${s.id},this.value)">
+      <div class="val-group">
+        <span class="val-rs">R$</span>
+        <input class="val-input" value="${fmt(s.valor)}" inputmode="decimal"
+          oninput="updSai(${s.id},parse(this.value))"
+          onblur="this.value=fmt(saidas.find(x=>x.id===${s.id})?.valor||0)">
+        <button class="rm-btn" onclick="rmSai(${s.id})">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+// ── CRUD ─────────────────────────────────────────────────────────
+function updEnt(id,v)    { const i=entradas.find(e=>e.id===id); if(i){i.valor=v; recalc(); save();} }
+function updEntDia(id,v) { const i=entradas.find(e=>e.id===id); if(i){i.dia=parseInt(v)||1; renderAlertas(); save();} }
+function updSai(id,v)    { const i=saidas.find(s=>s.id===id);   if(i){i.valor=v; recalc(); save();} }
+function updSaiDia(id,v) { const i=saidas.find(s=>s.id===id);   if(i){i.dia=parseInt(v)||1; renderAlertas(); save();} }
+function rmEnt(id) { entradas=entradas.filter(e=>e.id!==id); renderEntradas(); recalc(); save(); }
+function rmSai(id) { saidas=saidas.filter(s=>s.id!==id);     renderSaidas();   recalc(); save(); }
+
+function addEntrada() {
+  const nome = document.getElementById('new-doador').value.trim();
+  const dia  = parseInt(document.getElementById('new-dia-e').value) || 1;
+  const val  = parse(document.getElementById('new-valor-e').value);
+  if (!nome || val <= 0) return;
+  entradas.push({id:nextId++, nome, valor:val, dia});
+  ['new-doador','new-dia-e','new-valor-e'].forEach(id=>document.getElementById(id).value='');
+  renderEntradas(); recalc(); save();
+}
+function addSaida() {
+  const nome = document.getElementById('new-despesa').value.trim();
+  const dia  = parseInt(document.getElementById('new-dia-s').value) || 5;
+  const val  = parse(document.getElementById('new-valor-s').value);
+  if (!nome || val <= 0) return;
+  saidas.push({id:nextId++, nome, valor:val, dia});
+  ['new-despesa','new-dia-s','new-valor-s'].forEach(id=>document.getElementById(id).value='');
+  renderSaidas(); recalc(); save();
+}
+
+// ── DONUT ─────────────────────────────────────────────────────────
+function drawDonut(canvasId, items, cores) {
+  const c = document.getElementById(canvasId);
+  const ctx = c.getContext('2d');
+  const W=c.width,H=c.height,cx=W/2,cy=H/2,r=cx-14,ri=r*.56;
+  ctx.clearRect(0,0,W,H);
+  const total = items.reduce((s,i)=>s+(i.valor||0),0);
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--surface').trim();
+  if (total<=0) {
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
+    ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--border').trim();ctx.fill();
+    ctx.beginPath();ctx.arc(cx,cy,ri,0,Math.PI*2);ctx.fillStyle=bg;ctx.fill();
+    return;
+  }
+  let angle=-Math.PI/2;
+  items.forEach((item,i)=>{
+    const slice=(item.valor/total)*Math.PI*2;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,angle,angle+slice);ctx.closePath();
+    ctx.fillStyle=cores[i%cores.length];ctx.fill();
+    angle+=slice;
+  });
+  ctx.beginPath();ctx.arc(cx,cy,ri,0,Math.PI*2);ctx.fillStyle=bg;ctx.fill();
+}
+
+function renderLegend(id, items, cores, total) {
+  document.getElementById(id).innerHTML = items.map((item,i)=>`
+    <div class="leg-item">
+      <div class="leg-dot" style="background:${cores[i%cores.length]}"></div>
+      <span class="leg-name">${item.nome}</span>
+      <span class="leg-val">${brl(item.valor)}</span>
+      <span class="leg-pct">${total>0?Math.round(item.valor/total*100):0}%</span>
+    </div>`).join('');
+}
+
+// ── ALERTAS ───────────────────────────────────────────────────────
+function renderAlertas() {
+  const grupos = {};
+  saidas.forEach(s=>{ const k=String(s.dia); if(!grupos[k])grupos[k]=[]; grupos[k].push(s); });
+  const dias = Object.keys(grupos).map(Number).sort((a,b)=>a-b);
+  if (!dias.length) {
+    document.getElementById('bloco-alertas').innerHTML='<p style="font-size:.82rem;color:var(--muted)">Nenhuma saída cadastrada.</p>';
+    return;
+  }
+  document.getElementById('bloco-alertas').innerHTML = dias.map((dia,idx)=>{
+    const lista=grupos[dia], tot=lista.reduce((s,i)=>s+i.valor,0);
+    return `<div${idx<dias.length-1?' style="margin-bottom:14px"':''}>
+      <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ambar);margin-bottom:8px">⚠️ Vencimento dia ${dia}</div>
+      ${lista.map(s=>`<div class="alerta-row"><span class="ar-label">${s.nome}</span><span class="ar-val">${brl(s.valor)}</span></div>`).join('')}
+      <div style="display:flex;justify-content:space-between;margin-top:7px;padding-top:7px;border-top:1px solid rgba(212,131,42,.25)">
+        <span style="font-size:.8rem;font-weight:700">Total a pagar</span>
+        <span style="font-size:.92rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ambar)">${brl(tot)}</span>
+      </div></div>`;
+  }).join('');
+}
+
+// ── RECALC ────────────────────────────────────────────────────────
+function recalc() {
+  const totDoacoes = entradas.reduce((s,e)=>s+(e.valor||0),0);
+  const totE = saldoAtual + totDoacoes;
+  const totS = saidas.reduce((s,i)=>s+(i.valor||0),0);
+  const res  = totE - totS;
+
+  document.getElementById('sum-entradas').textContent = brl(totE);
+  document.getElementById('sum-saidas').textContent   = brl(totS);
+  const resEl = document.getElementById('sum-resultado');
+  resEl.textContent = sinalBrl(res);
+  resEl.className   = 'si-val '+(res>=0?'positivo':'negativo');
+
+  document.getElementById('total-entrada-badge').textContent = brl(totE);
+  document.getElementById('total-saida-badge').textContent   = brl(totS);
+
+  const entItems=[{nome:'Saldo atual',valor:saldoAtual},...entradas];
+  drawDonut('chart-entradas',entItems,CE);
+  drawDonut('chart-saidas',saidas,CS);
+  renderLegend('legend-entradas',entItems,CE,totE);
+  renderLegend('legend-saidas',saidas,CS,totS);
+  document.getElementById('cl-entradas').textContent=brl(totE);
+  document.getElementById('cl-saidas').textContent=brl(totS);
+
+  document.getElementById('res-entradas').textContent=brl(totE);
+  document.getElementById('res-saidas').textContent=brl(totS);
+  const rEl=document.getElementById('res-resultado');
+  rEl.textContent=sinalBrl(res);
+  rEl.className='rr-val '+(res>=0?'positivo':'negativo');
+  const sfEl=document.getElementById('res-saldo-final');
+  sfEl.textContent=(res<0?'-':'')+brl(res);
+  sfEl.className='rr-val '+(res>=0?'positivo':'negativo');
+
+  renderAlertas();
+}
+
+// ── THEME ─────────────────────────────────────────────────────────
+function toggleTheme(){
+  const r=document.documentElement;
+  r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark');
+  setTimeout(recalc,50);
+}
+
+// ── INIT com Firebase ────────────────────────────────────────────
+ref.once('value').then(snap => {
+  const data = snap.val();
+  if (data) {
+    saldoAtual = data.saldoAtual ?? saldoAtual;
+    entradas   = data.entradas   ?? entradas;
+    saidas     = data.saidas     ?? saidas;
+    const ids  = [...entradas.map(e=>e.id), ...saidas.map(s=>s.id)];
+    nextId     = ids.length ? Math.max(...ids) + 1 : 100;
+  }
+  document.getElementById('loading').classList.add('hidden');
+  setSyncStatus('ok');
+  renderEntradas();
+  renderSaidas();
+  recalc();
+}).catch(() => {
+  // Sem internet: usa dados locais padrão
+  document.getElementById('loading').classList.add('hidden');
+  setSyncStatus('error');
+  renderEntradas();
+  renderSaidas();
+  recalc();
+});
+</script>
