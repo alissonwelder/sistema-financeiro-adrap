@@ -83,10 +83,8 @@ button{font-family:inherit;cursor:pointer}
 .val-group{display:flex;align-items:center;gap:2px}
 .val-rs{font-size:.78rem;color:var(--muted);font-weight:600;flex-shrink:0;user-select:none}
 
-.col-header{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:5px 16px 4px;background:var(--bg);border-bottom:1px solid var(--border)}
-.col-header span{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
-.col-header .ch-dia{width:46px;text-align:center;white-space:normal;line-height:1.2}
-.col-header .ch-val{width:112px;text-align:right;padding-right:28px}
+.col-header{display:flex;justify-content:flex-end;align-items:center;padding:5px 16px 4px;background:var(--bg);border-bottom:1px solid var(--border)}
+.col-header span{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--verde);opacity:.8}
 .saldo-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:9px 16px;border-bottom:2px solid var(--verde);background:var(--verde-cl)}
 .saldo-row .sr-label{font-size:.85rem;font-weight:700;color:var(--verde)}
 .saldo-row .sr-dia{font-size:.68rem;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(45,125,111,.18);color:var(--verde);white-space:nowrap}
@@ -338,11 +336,7 @@ function save() {
 function renderEntradas() {
   const el = document.getElementById('entradas-list');
   el.innerHTML = `
-    <div class="col-header">
-      <span>Doador</span>
-      <span class="ch-dia">Dia de recebimento</span>
-      <span class="ch-val">Valor</span>
-    </div>
+    <div class="col-header"><span>Dia de recebimento</span></div>
     <div class="saldo-row">
       <span class="sr-label">🏦 Saldo Bancário Atual</span>
       <span class="sr-dia">Hoje</span>
@@ -372,11 +366,7 @@ function renderEntradas() {
 function renderSaidas() {
   const el = document.getElementById('saidas-list');
   el.innerHTML = `
-    <div class="col-header">
-      <span>Despesa</span>
-      <span class="ch-dia">Dia de pagamento</span>
-      <span class="ch-val">Valor</span>
-    </div>` +
+    <div class="col-header"><span>Dia de pagamento</span></div>` +
   saidas.map(s => `
     <div class="trow saida">
       <span class="t-name">${s.nome}</span>
