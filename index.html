@@ -85,7 +85,7 @@ button{font-family:inherit;cursor:pointer}
 
 .col-header{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:5px 16px 4px;background:var(--bg);border-bottom:1px solid var(--border)}
 .col-header span{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
-.col-header .ch-dia{width:46px;text-align:center}
+.col-header .ch-dia{width:46px;text-align:center;white-space:normal;line-height:1.2}
 .col-header .ch-val{width:112px;text-align:right;padding-right:28px}
 .saldo-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:9px 16px;border-bottom:2px solid var(--verde);background:var(--verde-cl)}
 .saldo-row .sr-label{font-size:.85rem;font-weight:700;color:var(--verde)}
@@ -340,7 +340,7 @@ function renderEntradas() {
   el.innerHTML = `
     <div class="col-header">
       <span>Doador</span>
-      <span class="ch-dia">Recebimento</span>
+      <span class="ch-dia">Dia de recebimento</span>
       <span class="ch-val">Valor</span>
     </div>
     <div class="saldo-row">
@@ -374,7 +374,7 @@ function renderSaidas() {
   el.innerHTML = `
     <div class="col-header">
       <span>Despesa</span>
-      <span class="ch-dia">Pagamento</span>
+      <span class="ch-dia">Dia de pagamento</span>
       <span class="ch-val">Valor</span>
     </div>` +
   saidas.map(s => `
