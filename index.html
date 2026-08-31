@@ -1,3 +1,4 @@
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel Financeiro — ONG</title>
 <style>
@@ -133,6 +134,19 @@ button{font-family:inherit;cursor:pointer}
 @keyframes spin{to{transform:rotate(360deg)}}
 .loading-overlay p{color:var(--muted);font-size:.88rem}
 
+.login-overlay{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:1000}
+.login-overlay.hidden{display:none}
+.login-card{background:var(--surface);border-radius:12px;box-shadow:var(--shadow);padding:32px 28px;max-width:340px;width:90%;text-align:center}
+.login-card h1{font-size:1.1rem;font-weight:700;margin-bottom:6px}
+.login-card p{font-size:.85rem;color:var(--muted);margin-bottom:20px}
+.google-btn{width:100%;background:var(--verde);color:#fff;border:none;border-radius:8px;padding:12px 16px;font-size:.9rem;font-weight:700;transition:opacity .2s}
+.google-btn:hover{opacity:.85}
+.google-btn:disabled{opacity:.6;cursor:default}
+.login-error{margin-top:14px;font-size:.8rem;color:var(--coral);font-weight:600}
+.user-badge{font-size:.78rem;opacity:.85}
+.logout-btn{background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:8px;padding:7px 12px;font-size:.78rem;font-weight:600;transition:background .2s}
+.logout-btn:hover{background:rgba(255,255,255,.25)}
+
 @media(max-width:860px){
   .main{grid-template-columns:1fr;padding:10px 10px 24px}
   .summary-bar{grid-template-columns:1fr}
@@ -147,12 +161,23 @@ button{font-family:inherit;cursor:pointer}
 }
 </style>
 
+<!-- Login -->
+<div class="login-overlay" id="login">
+  <div class="login-card">
+    <h1>Painel Financeiro — ONG</h1>
+    <p>Entre com uma conta Google autorizada para continuar.</p>
+    <button class="google-btn" id="google-signin-btn" onclick="entrarComGoogle()">Entrar com Google</button>
+    <p class="login-error" id="login-error" style="display:none"></p>
+  </div>
+</div>
+
 <!-- Loading -->
-<div class="loading-overlay" id="loading">
+<div class="loading-overlay hidden" id="loading">
   <div class="spinner"></div>
   <p>Carregando dados...</p>
 </div>
 
+<div id="app-content" style="display:none">
 <header class="header">
   <div class="header-left">
     <h1>Painel Financeiro — ONG</h1>
@@ -163,6 +188,8 @@ button{font-family:inherit;cursor:pointer}
       <div class="sync-dot" id="sync-dot"></div>
       <span id="sync-txt">Conectando...</span>
     </div>
+    <span class="user-badge" id="user-badge"></span>
+    <button class="logout-btn" onclick="sair()">Sair</button>
     <button class="theme-btn" onclick="toggleTheme()">🌓 Tema</button>
   </div>
 </header>
@@ -251,10 +278,13 @@ button{font-family:inherit;cursor:pointer}
     </div>
   </div>
 </div>
+</div>
+<!-- fecha #app-content -->
 
 <!-- Firebase SDK -->
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 
 <script>
 // ── FIREBASE CONFIG ──────────────────────────────────────────────
@@ -270,7 +300,14 @@ const firebaseConfig = {
 
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
+const auth = firebase.auth();
 const ref = db.ref('painel');
+
+// ── ACESSO — só essas contas Google podem entrar ────────────────────
+const EMAILS_AUTORIZADOS = [
+  'associacaoadrap@gmail.com',
+  'alissonwelders@gmail.com',
+];
 
 // ── ESTADO LOCAL ─────────────────────────────────────────────────
 let saldoAtual = 4260.93;
@@ -508,27 +545,79 @@ function toggleTheme(){
   setTimeout(recalc,50);
 }
 
-// ── INIT com Firebase ────────────────────────────────────────────
-ref.once('value').then(snap => {
-  const data = snap.val();
-  if (data) {
-    saldoAtual = data.saldoAtual ?? saldoAtual;
-    entradas   = data.entradas   ?? entradas;
-    saidas     = data.saidas     ?? saidas;
-    const ids  = [...entradas.map(e=>e.id), ...saidas.map(s=>s.id)];
-    nextId     = ids.length ? Math.max(...ids) + 1 : 100;
+// ── INIT com Firebase (só roda depois do login autorizado) ───────
+function iniciarApp() {
+  document.getElementById('loading').classList.remove('hidden');
+  ref.once('value').then(snap => {
+    const data = snap.val();
+    if (data) {
+      saldoAtual = data.saldoAtual ?? saldoAtual;
+      entradas   = data.entradas   ?? entradas;
+      saidas     = data.saidas     ?? saidas;
+      const ids  = [...entradas.map(e=>e.id), ...saidas.map(s=>s.id)];
+      nextId     = ids.length ? Math.max(...ids) + 1 : 100;
+    }
+    document.getElementById('loading').classList.add('hidden');
+    setSyncStatus('ok');
+    renderEntradas();
+    renderSaidas();
+    recalc();
+  }).catch(() => {
+    // Sem internet: usa dados locais padrão
+    document.getElementById('loading').classList.add('hidden');
+    setSyncStatus('error');
+    renderEntradas();
+    renderSaidas();
+    recalc();
+  });
+}
+
+// ── LOGIN COM GOOGLE ─────────────────────────────────────────────
+function entrarComGoogle() {
+  const btn = document.getElementById('google-signin-btn');
+  const erroEl = document.getElementById('login-error');
+  erroEl.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Entrando...';
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider).catch(err => {
+    erroEl.textContent = 'Não foi possível entrar. Tente novamente.';
+    erroEl.style.display = 'block';
+  }).finally(() => {
+    btn.disabled = false;
+    btn.textContent = 'Entrar com Google';
+  });
+}
+
+function sair() {
+  auth.signOut();
+}
+
+// ── CONTROLE DE ACESSO ───────────────────────────────────────────
+auth.onAuthStateChanged(user => {
+  const login = document.getElementById('login');
+  const app = document.getElementById('app-content');
+  const erroEl = document.getElementById('login-error');
+
+  if (!user) {
+    app.style.display = 'none';
+    login.classList.remove('hidden');
+    return;
   }
-  document.getElementById('loading').classList.add('hidden');
-  setSyncStatus('ok');
-  renderEntradas();
-  renderSaidas();
-  recalc();
-}).catch(() => {
-  // Sem internet: usa dados locais padrão
-  document.getElementById('loading').classList.add('hidden');
-  setSyncStatus('error');
-  renderEntradas();
-  renderSaidas();
-  recalc();
+
+  const emailOk = EMAILS_AUTORIZADOS.includes((user.email || '').toLowerCase());
+  if (!emailOk) {
+    auth.signOut();
+    erroEl.textContent = 'Essa conta (' + user.email + ') não tem acesso a este painel.';
+    erroEl.style.display = 'block';
+    app.style.display = 'none';
+    login.classList.remove('hidden');
+    return;
+  }
+
+  document.getElementById('user-badge').textContent = user.email;
+  login.classList.add('hidden');
+  app.style.display = '';
+  iniciarApp();
 });
 </script>
