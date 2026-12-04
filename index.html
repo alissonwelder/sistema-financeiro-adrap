@@ -70,7 +70,27 @@ b{font-weight:700}
 .card-head{padding:12px 16px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px}
 .card-head h2{font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em}
 .card-head .sub{font-size:.7rem;color:var(--muted);font-weight:600;text-align:right}
-.h-ent{color:var(--verde)} .h-sai{color:var(--coral)} .h-azul{color:var(--azul)}
+.h-ent{color:var(--verde)} .h-sai{color:var(--coral)} .h-azul{color:var(--azul)} .h-ambar{color:var(--ambar)}
+.emp-item{padding:10px 16px;border-bottom:1px solid var(--border);font-size:.82rem}
+.emp-item:last-child{border-bottom:none}
+.emp-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.emp-nome{font-weight:800}
+.emp-falta{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.emp-det{font-size:.72rem;color:var(--muted);margin-top:2px}
+.emp-status{display:inline-block;margin-top:6px;font-size:.72rem;font-weight:800;padding:3px 8px;border-radius:10px}
+.emp-status.pode{background:var(--verde-cl);color:var(--verde)}
+.emp-status.parcial{background:var(--ambar-cl);color:var(--ambar)}
+.emp-status.espera{background:var(--bg);color:var(--muted)}
+.emp-status.vencido{background:var(--coral-cl);color:var(--coral)}
+.emp-acoes{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.emp-acoes .btn{padding:6px 10px;font-size:.74rem}
+.emp-dev{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;padding:8px;border-radius:8px;background:var(--bg)}
+.emp-dev input,.emp-dev select{border:1px solid var(--border);border-radius:6px;padding:5px 7px;background:var(--surface);color:var(--txt);font:inherit;font-size:.78rem;min-width:0}
+.emp-hist{font-size:.7rem;color:var(--muted);margin-top:4px}
+.emp-hist div{display:flex;justify-content:space-between;align-items:center}
+.emp-quitado{opacity:.6}
+.aviso-emp > div{background:var(--verde-cl);border-color:rgba(45,125,111,.35)}
+.suspeito .val-input{color:var(--coral)!important;border-color:var(--coral)}
 .pad{padding:12px 16px}
 
 .trow{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:8px;padding:8px 12px 8px 10px;border-bottom:1px solid var(--border)}
@@ -241,9 +261,11 @@ b{font-weight:700}
   <div class="sum-item"><div class="si-label">💵 Em dinheiro (caixa)</div><div class="si-val" id="sum-caixa"></div><div class="si-sub">ainda não depositado</div></div>
   <div class="sum-item"><div class="si-label">A receber no mês</div><div class="si-val positivo" id="sum-receber"></div><div class="si-sub" id="sum-receber-n"></div></div>
   <div class="sum-item"><div class="si-label">A pagar no mês</div><div class="si-val negativo" id="sum-pagar"></div><div class="si-sub" id="sum-pagar-n"></div></div>
-  <div class="sum-item"><div class="si-label">Previsão no fim do mês</div><div class="si-val" id="sum-prev"></div><div class="si-sub">banco + caixa, se tudo se confirmar</div></div>
+  <div class="sum-item"><div class="si-label">Previsão no fim do mês</div><div class="si-val" id="sum-prev"></div><div class="si-sub" id="sum-prev-conta"></div></div>
 </div>
 
+<div class="aviso aviso-emp" id="aviso-emp" style="display:none"></div>
+<div class="aviso" id="aviso-valor" style="display:none"></div>
 <div class="aviso" id="aviso" style="display:none"></div>
 
 <div class="main">
@@ -271,6 +293,19 @@ b{font-weight:700}
     <div class="card">
       <div class="card-head"><h2 class="h-azul">Banco e caixa</h2></div>
       <div class="pad" id="contas-box"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2 class="h-ambar">Empréstimos</h2><div class="sub">Falta devolver<br><b id="emp-aberto"></b></div></div>
+      <div id="emp-list"></div>
+      <div class="add-row">
+        <input type="text" id="emp-nome" class="add-nome" placeholder="Quem emprestou (ex.: Maria, presidente)">
+        <input type="number" id="emp-dia" class="add-dia" placeholder="Dia" min="1" max="31">
+        <input type="text" id="emp-valor" class="add-val" placeholder="0,00" inputmode="decimal">
+        <select id="emp-forma" class="add-sel" aria-label="Como o dinheiro chegou"></select>
+        <label class="add-chk" style="flex:1 1 100%">Devolver até (opcional): <input type="date" id="emp-prazo"></label>
+        <button class="add-btn" style="background:var(--ambar)" onclick="addEmprestimo()">+ Registrar empréstimo</button>
+        <div class="add-hint">Dinheiro emprestado para a ONG pagar contas. Entra no banco ou no caixa, mas <b>não é doação</b>: fica como dívida até ser devolvido.</div>
+      </div>
     </div>
     <div class="card chart-card">
       <h3>Entradas por categoria</h3>
@@ -408,15 +443,53 @@ const novoMes = () => normMes({});
 function recalcNextId() {
   let max = 99;
   Object.values(db.meses).forEach(m => [...m.entradas, ...m.saidas, ...m.depositos].forEach(i => { if (i.id > max) max = i.id; }));
+  emprestimos.forEach(l => [l, ...l.devolucoes].forEach(i => { if (i.id > max) max = i.id; }));
   db.nextId = max + 1;
 }
 const existeMes = k => !!db.meses[k];
 const mesVazio = m => !m || (!m.entradas.length && !m.saidas.length && !m.depositos.length && !m.iniManual);
 function getMes(k, criar) { if (!db.meses[k] && criar) db.meses[k] = novoMes(); return db.meses[k] || novoMes(); }
+// Mês com algum movimento (lançamentos ou empréstimos)
+const temDados = k => (existeMes(k) && !mesVazio(db.meses[k])) || empMovNoMes(k);
 function mesAnteriorComDados(k) {
   let p = somaMes(k, -1);
-  for (let i = 0; i < 36; i++) { if (existeMes(p) && !mesVazio(db.meses[p])) return p; p = somaMes(p, -1); }
+  for (let i = 0; i < 36; i++) { if (temDados(p)) return p; p = somaMes(p, -1); }
   return null;
+}
+
+// ── EMPRÉSTIMOS ─────────────────────────────────────────────────
+// painel/emprestimos = [{id, nome, valor, k, dia, forma, prazo, devolucoes:[{id,k,dia,valor,forma}]}]
+// Não é entrada nem saída: muda banco/caixa e fica como dívida até ser devolvido.
+let emprestimos = [];
+let empRef = null;
+let devolvendoId = null;
+function normEmp(x) {
+  return arr(x).map(l => ({id: +l.id || 0, nome: String(l.nome || ''), valor: +l.valor || 0,
+    k: /^\d{4}-\d{2}$/.test(l.k) ? l.k : hojeChave(), dia: +l.dia || 1,
+    forma: FORMAS.includes(l.forma) ? l.forma : 'PIX', prazo: /^\d{4}-\d{2}-\d{2}$/.test(l.prazo || '') ? l.prazo : '',
+    devolucoes: arr(l.devolucoes).map(d => ({id: +d.id || 0, k: /^\d{4}-\d{2}$/.test(d.k) ? d.k : hojeChave(), dia: +d.dia || 1, valor: +d.valor || 0, forma: FORMAS.includes(d.forma) ? d.forma : 'PIX'}))}));
+}
+const devolvido = l => soma(l.devolucoes);
+const falta = l => Math.max(0, l.valor - devolvido(l));
+const empAberto = () => emprestimos.filter(l => falta(l) > 0.004);
+function empMovNoMes(k) { return emprestimos.some(l => l.k === k || l.devolucoes.some(d => d.k === k)); }
+function empDoMes(k) {
+  const rec = emprestimos.filter(l => l.k === k);
+  const dev = [];
+  emprestimos.forEach(l => l.devolucoes.forEach(d => { if (d.k === k) dev.push({...d, nome: l.nome}); }));
+  return {rec, dev};
+}
+// Quanto devia no fim do mês k
+function dividaNoFim(k) {
+  return emprestimos.filter(l => l.k <= k).map(l => ({nome: l.nome, valor: l.valor,
+    falta: Math.max(0, l.valor - soma(l.devolucoes.filter(d => d.k <= k)))})).filter(x => x.falta > 0.004);
+}
+let empTimer;
+function salvarEmp() {
+  if (!carregado || !empRef) return;
+  setSync('saving');
+  clearTimeout(empTimer);
+  empTimer = setTimeout(() => empRef.set(emprestimos).then(() => setSync('ok')).catch(e => { console.error(e); setSync('error'); }), 400);
 }
 const soma = (a, f) => a.reduce((s,i) => s + (f && !f(i) ? 0 : (+i.valor || 0)), 0);
 
@@ -429,9 +502,11 @@ function calc(k, prof) {
   const okB = i => i.ok && contaDe(i.forma) === 'banco', okC = i => i.ok && contaDe(i.forma) === 'caixa';
   const dep = soma(m.depositos);
   const eB = soma(m.entradas, okB), eC = soma(m.entradas, okC), sB = soma(m.saidas, okB), sC = soma(m.saidas, okC);
-  const banco = iniB + eB - sB + dep, caixa = iniC + eC - sC - dep;
+  const em = empDoMes(k), noB = i => contaDe(i.forma) === 'banco', noC = i => contaDe(i.forma) === 'caixa';
+  const empB = soma(em.rec, noB), empC = soma(em.rec, noC), devB = soma(em.dev, noB), devC = soma(em.dev, noC);
+  const banco = iniB + eB - sB + dep + empB - devB, caixa = iniC + eC - sC - dep + empC - devC;
   const aReceber = soma(m.entradas, i => !i.ok), aPagar = soma(m.saidas, i => !i.ok);
-  return {iniB, iniC, herdado, eB, eC, sB, sC, dep, banco, caixa, aReceber, aPagar,
+  return {iniB, iniC, herdado, eB, eC, sB, sC, dep, banco, caixa, aReceber, aPagar, empB, empC, devB, devC,
     entOk: eB + eC, saiOk: sB + sC, prev: banco + caixa + aReceber - aPagar,
     nRec: m.entradas.filter(i=>!i.ok).length, nPag: m.saidas.filter(i=>!i.ok).length};
 }
@@ -498,6 +573,7 @@ function preencherSelects() {
   document.getElementById('s-cat').innerHTML = '<option value="">Categoria...</option>' + opcoes(CATEGORIAS.saidas);
   document.getElementById('e-forma').innerHTML = '<option value="">Recebido como...</option>' + opcoes(FORMAS);
   document.getElementById('s-forma').innerHTML = '<option value="">Pago como...</option>' + opcoes(FORMAS);
+  document.getElementById('emp-forma').innerHTML = '<option value="">Chegou como...</option>' + opcoes(FORMAS);
 }
 function renderTudo() {
   if (!document.getElementById('e-cat').options.length) preencherSelects();
@@ -513,7 +589,7 @@ function renderLista(tipo) {
   el.innerHTML = porDia(m[tipo]).map(i => {
     const late = !i.ok && atrasado(mesAtual, i.dia);
     const btn = i.ok ? (ent ? '✓ Recebido' : '✓ Pago') : (late ? (ent ? 'Atrasado<br>confirmar' : 'Vencido<br>confirmar') : 'Confirmar');
-    return `<div class="trow${ent?'':' saida'}${i.ok?'':' pend'}">
+    return `<div class="trow${ent?'':' saida'}${i.ok?'':' pend'}${suspeito(i.valor)?' suspeito':''}">
       <button class="ok-btn${i.ok?' feito':''}${late?' atrasado':''}" onclick="toggleOk('${tipo}',${i.id})" title="${i.ok?'Desfazer':'Marcar como '+(ent?'recebido':'pago')}">${btn}</button>
       <div class="t-main">
         <span class="t-name" title="${esc(i.nome)}">${esc(i.nome)}</span>
@@ -590,6 +666,115 @@ function renderAlertas() {
       ${grupos[dia].map(s => `<div class="alerta-row"><span>${esc(s.nome)}</span><span class="v">${brl(s.valor)}</span></div>`).join('')}
     </div>`;
   }).join('');
+}
+
+// Valor que parece digitado errado (ex.: "1.116" lido como 1,116 antes da correção)
+const suspeito = v => v > 0 && (v < 10 || Math.abs(v * 100 - Math.round(v * 100)) > 1e-6);
+function renderAvisoValor() {
+  const m = getMes(mesAtual);
+  const ruins = [...m.entradas, ...m.saidas].filter(i => suspeito(i.valor));
+  const box = document.getElementById('aviso-valor');
+  if (!ruins.length) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  box.innerHTML = `<div><span>⚠️ ${ruins.length === 1 ? 'Este valor parece digitado errado' : 'Estes valores parecem digitados errado'} (em vermelho na lista):${ruins.map(i => '<b>' + esc(i.nome) + '</b> ' + brl(i.valor)).join(', ')}. Para mil e quinhentos, digite 1.500 ou 1500.</span></div>`;
+}
+
+// ── EMPRÉSTIMOS: TELA ───────────────────────────────────────────
+// Situação de cada empréstimo aberto, olhando o dinheiro de hoje:
+// o que sobra em banco + caixa depois das contas a pagar do mês vai
+// para os empréstimos mais antigos primeiro.
+function situacaoEmprestimos() {
+  const c = calc(hojeChave());
+  let sobra = c.banco + c.caixa - c.aPagar;
+  const hoje = new Date().toISOString().slice(0, 10);
+  return empAberto().sort((a, b) => (a.k + String(a.dia).padStart(2,'0')).localeCompare(b.k + String(b.dia).padStart(2,'0')))
+    .map(l => {
+      const f = falta(l);
+      let st;
+      if (sobra >= f - 0.004) { st = {tipo: 'pode', txt: '✓ Já dá para devolver tudo'}; sobra -= f; }
+      else if (sobra >= 1) { st = {tipo: 'parcial', txt: 'Dá para devolver ' + brl(sobra) + ' agora', parcial: sobra}; sobra = 0; }
+      else st = {tipo: 'espera', txt: 'Aguardando entrar dinheiro'};
+      st.vencido = l.prazo && l.prazo < hoje;
+      return {l, f, st};
+    });
+}
+function renderEmprestimos() {
+  const sit = situacaoEmprestimos();
+  document.getElementById('emp-aberto').textContent = brl(sit.reduce((a, x) => a + x.f, 0));
+  const quitadosNoMes = emprestimos.filter(l => falta(l) <= 0.004 && l.devolucoes.some(d => d.k === mesAtual));
+  const dataPrazo = p => p.split('-').reverse().join('/');
+  const hist = l => l.devolucoes.length ? `<div class="emp-hist">${l.devolucoes.map(d =>
+      `<div><span>Devolvido ${brl(d.valor)} em ${dataBR(d.k, d.dia)} (${esc(d.forma)})</span><button class="rm-btn" onclick="rmDevolucao(${l.id},${d.id})" aria-label="Apagar devolução">✕</button></div>`).join('')}</div>` : '';
+  const html = sit.map(({l, f, st}) => `
+    <div class="emp-item">
+      <div class="emp-top"><span class="emp-nome">${esc(l.nome)}</span><span class="emp-falta">falta ${brl(f)}</span></div>
+      <div class="emp-det">Emprestou ${brl(l.valor)} em ${dataBR(l.k, l.dia)} (${esc(l.forma)})${l.prazo ? ', devolver até ' + dataPrazo(l.prazo) : ''}</div>
+      ${hist(l)}
+      <span class="emp-status ${st.vencido && st.tipo !== 'pode' ? 'vencido' : st.tipo}">${st.vencido ? '⚠️ Prazo passou. ' : ''}${st.txt}</span>
+      ${devolvendoId === l.id ? `
+        <div class="emp-dev">
+          <input type="text" id="dev-valor" value="${fmt(st.parcial && st.parcial < f ? Math.floor(st.parcial * 100) / 100 : f)}" inputmode="decimal" style="width:100px;text-align:right" aria-label="Valor devolvido">
+          <input type="number" id="dev-dia" value="${atualDia()}" min="1" max="${diasNoMes(mesAtual)}" style="width:58px" aria-label="Dia">
+          <select id="dev-forma" aria-label="Como devolveu">${opcoes(FORMAS, 'PIX')}</select>
+          <button class="btn" style="background:var(--ambar)" onclick="confirmarDevolucao(${l.id})">Confirmar devolução</button>
+          <button class="btn sec" onclick="devolvendoId=null;renderEmprestimos()">Cancelar</button>
+          <div class="nota" style="width:100%">Devolução registrada em ${nomeMes(mesAtual)}. Sai do banco, ou do caixa se for em dinheiro.</div>
+        </div>` : `
+        <div class="emp-acoes">
+          <button class="btn" style="background:var(--ambar)" onclick="devolvendoId=${l.id};renderEmprestimos()">Registrar devolução</button>
+          <button class="rm-btn" onclick="rmEmprestimo(${l.id})" aria-label="Apagar empréstimo">✕ apagar</button>
+        </div>`}
+    </div>`).join('') + quitadosNoMes.map(l => `
+    <div class="emp-item emp-quitado">
+      <div class="emp-top"><span class="emp-nome">✓ ${esc(l.nome)}</span><span class="emp-falta">devolvido</span></div>
+      <div class="emp-det">Emprestou ${brl(l.valor)} em ${dataBR(l.k, l.dia)}</div>${hist(l)}
+    </div>`).join('');
+  document.getElementById('emp-list').innerHTML = html || '<div class="vazio">Nenhum empréstimo em aberto.</div>';
+
+  // Aviso no topo: hora de devolver
+  const prontos = sit.filter(x => x.st.tipo !== 'espera');
+  const box = document.getElementById('aviso-emp');
+  if (!prontos.length) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  box.innerHTML = `<div><span>💰 <b>Hora de devolver empréstimo:</b> ${prontos.map(x => esc(x.l.nome) + ' (' + (x.st.tipo === 'pode' ? 'falta ' + brl(x.f) : 'dá para devolver ' + brl(x.st.parcial) + ' de ' + brl(x.f)) + ')').join(', ')}. O dinheiro em banco e caixa já cobre as contas a pagar do mês.</span></div>`;
+}
+function addEmprestimo() {
+  const g = id => document.getElementById(id);
+  const nome = g('emp-nome').value.trim(), diaTxt = g('emp-dia').value, val = parse(g('emp-valor').value), forma = g('emp-forma').value, prazo = g('emp-prazo').value;
+  const fal = [];
+  if (!nome) fal.push('quem emprestou');
+  if (!diaTxt) fal.push('o dia');
+  if (val <= 0) fal.push('o valor');
+  if (!forma) fal.push('como o dinheiro chegou');
+  if (fal.length) { alert('Falta preencher ' + fal.join(', ') + '.'); return; }
+  const dia = parseInt(diaTxt);
+  if (dia < 1 || dia > diasNoMes(mesAtual)) { alert(nomeMes(mesAtual) + ' vai do dia 1 ao ' + diasNoMes(mesAtual) + '.'); return; }
+  if (!confirm('Registrar empréstimo de ' + nome + ': ' + brl(val) + ' em ' + dataBR(mesAtual, dia) + ' (' + forma + ')?')) return;
+  emprestimos.push({id: db.nextId++, nome, valor: val, k: mesAtual, dia, forma, prazo, devolucoes: []});
+  ['emp-nome','emp-dia','emp-valor','emp-forma','emp-prazo'].forEach(id => g(id).value = '');
+  salvarEmp(); recalc();
+}
+function confirmarDevolucao(id) {
+  const l = emprestimos.find(x => x.id === id); if (!l) return;
+  const val = parse(document.getElementById('dev-valor').value);
+  const dia = clampDia(mesAtual, document.getElementById('dev-dia').value);
+  const forma = document.getElementById('dev-forma').value;
+  if (val <= 0) { alert('Digite o valor devolvido.'); return; }
+  if (val > falta(l) + 0.004) { alert('Falta devolver só ' + brl(falta(l)) + ' para ' + l.nome + '.'); return; }
+  const c = calc(mesAtual), noCaixa = contaDe(forma) === 'caixa', tem = noCaixa ? c.caixa : c.banco;
+  if (val > tem + 0.004 && !confirm((noCaixa ? 'O caixa' : 'O banco') + ' tem só ' + brlS(tem) + ' e vai ficar negativo. Falta lançar algum recebimento? Registrar a devolução de ' + brl(val) + ' mesmo assim?')) return;
+  l.devolucoes.push({id: db.nextId++, k: mesAtual, dia, valor: val, forma});
+  devolvendoId = null;
+  salvarEmp(); recalc();
+}
+function rmDevolucao(lid, did) {
+  const l = emprestimos.find(x => x.id === lid); if (!l || !confirm('Apagar esta devolução?')) return;
+  l.devolucoes = l.devolucoes.filter(d => d.id !== did); salvarEmp(); recalc();
+}
+function rmEmprestimo(id) {
+  const l = emprestimos.find(x => x.id === id);
+  if (!l || !confirm('Apagar o empréstimo de ' + l.nome + ' (' + brl(l.valor) + ')? Use só se foi lançado por engano.')) return;
+  emprestimos = emprestimos.filter(x => x.id !== id); salvarEmp(); recalc();
 }
 
 // ── EDIÇÃO ──────────────────────────────────────────────────────
@@ -694,6 +879,7 @@ function recalc(semContas) {
   setTxt('sum-receber', c.aReceber); setTxt('sum-pagar', c.aPagar); setTxt('sum-prev', c.prev, true);
   document.getElementById('sum-receber-n').textContent = c.nRec ? c.nRec + ' lançamento(s) a confirmar' : 'tudo confirmado';
   document.getElementById('sum-pagar-n').textContent = c.nPag ? c.nPag + ' conta(s) em aberto' : 'tudo pago';
+  document.getElementById('sum-prev-conta').textContent = 'banco ' + brlS(c.banco) + ' + caixa ' + brlS(c.caixa) + ' + a receber ' + brl(c.aReceber) + ' − a pagar ' + brl(c.aPagar);
   setTxt('ent-ok', c.entOk); setTxt('ent-tot', soma(m.entradas));
   setTxt('sai-ok', c.saiOk); setTxt('sai-tot', soma(m.saidas));
   const catE = agrupar(m.entradas, 'categoria'), catS = agrupar(m.saidas, 'categoria');
@@ -702,11 +888,11 @@ function recalc(semContas) {
   document.getElementById('cl-entradas').textContent = brl(soma(m.entradas));
   document.getElementById('cl-saidas').textContent = brl(soma(m.saidas));
   if (!semContas) renderContas(c);
-  renderAlertas(); renderAno();
+  renderAlertas(); renderAno(); renderEmprestimos(); renderAvisoValor();
 }
 
 // ── RESUMO DO ANO ────────────────────────────────────────────────
-function mesesDoAno(ano) { const o = []; for (let i = 1; i <= 12; i++) { const k = chaveDe(ano, i); if (existeMes(k) && !mesVazio(db.meses[k])) o.push(k); } return o; }
+function mesesDoAno(ano) { const o = []; for (let i = 1; i <= 12; i++) { const k = chaveDe(ano, i); if (temDados(k)) o.push(k); } return o; }
 function renderAno() {
   const {ano} = partes(mesAtual);
   document.getElementById('ano-titulo').textContent = 'Resumo mês a mês de ' + ano;
@@ -736,6 +922,17 @@ function tabelaGrupo(titulo, itens, campo) {
   return `<div><h2>${titulo}</h2><table><tbody>${g.map(x => `<tr><td>${esc(x.nome)}</td><td class="num">${fmt(x.valor)}</td></tr>`).join('') || '<tr><td>Nenhum</td><td></td></tr>'}
     <tr class="tot"><td>Total</td><td class="num">${fmt(soma(itens))}</td></tr></tbody></table></div>`;
 }
+function relEmprestimos(k) {
+  const em = empDoMes(k), divida = dividaNoFim(k);
+  if (!em.rec.length && !em.dev.length && !divida.length) return '';
+  const linhas = [
+    ...em.rec.map(l => ({dia: l.dia, t: 'Recebido de ' + l.nome, forma: l.forma, v: l.valor})),
+    ...em.dev.map(d => ({dia: d.dia, t: 'Devolvido a ' + d.nome, forma: d.forma, v: -d.valor})),
+  ].sort((a, b) => a.dia - b.dia);
+  return `<h2>Empréstimos (não são receita nem despesa)</h2>
+    ${linhas.length ? `<table><tbody>${linhas.map(x => `<tr><td style="width:72px">${dataBR(k, x.dia)}</td><td>${esc(x.t)}</td><td>${esc(x.forma)}</td><td class="num" style="width:90px">${fmt(x.v)}</td></tr>`).join('')}</tbody></table>` : ''}
+    <p class="obs">Saldo devedor em ${dataBR(k, diasNoMes(k))}: ${divida.length ? divida.map(x => esc(x.nome) + ' ' + brl(x.falta)).join('; ') + '. Total ' + brl(divida.reduce((a, x) => a + x.falta, 0)) + '.' : 'nenhum.'}</p>`;
+}
 function imprimirRelatorio() {
   const k = mesAtual, m = getMes(k), c = calc(k);
   const E = m.entradas.filter(i => i.ok), S = m.saidas.filter(i => i.ok);
@@ -752,6 +949,8 @@ function imprimirRelatorio() {
       <tr><td>(+) Entradas recebidas</td><td class="num">${fmt(c.eB)}</td><td class="num">${fmt(c.eC)}</td><td class="num">${fmt(c.entOk)}</td></tr>
       <tr><td>(−) Saídas pagas</td><td class="num">${fmt(c.sB)}</td><td class="num">${fmt(c.sC)}</td><td class="num">${fmt(c.saiOk)}</td></tr>
       <tr><td>Depósitos do caixa no banco</td><td class="num">${fmt(c.dep)}</td><td class="num">${fmt(-c.dep)}</td><td class="num">0,00</td></tr>
+      ${c.empB + c.empC ? `<tr><td>(+) Empréstimos recebidos (dívida, não é receita)</td><td class="num">${fmt(c.empB)}</td><td class="num">${fmt(c.empC)}</td><td class="num">${fmt(c.empB + c.empC)}</td></tr>` : ''}
+      ${c.devB + c.devC ? `<tr><td>(−) Devolução de empréstimos</td><td class="num">${fmt(c.devB)}</td><td class="num">${fmt(c.devC)}</td><td class="num">${fmt(c.devB + c.devC)}</td></tr>` : ''}
       <tr class="tot"><td>Saldo em ${fim}</td><td class="num">${fmt(c.banco)}</td><td class="num">${fmt(c.caixa)}</td><td class="num">${fmt(c.banco+c.caixa)}</td></tr>
     </tbody></table>
     ${confere}
@@ -759,6 +958,7 @@ function imprimirRelatorio() {
     ${tabelaLanc('Entradas recebidas', E, k)}
     ${tabelaLanc('Saídas pagas', S, k)}
     ${m.depositos.length ? `<h2>Depósitos do caixa no banco</h2><table><tbody>${porDia(m.depositos.map(d=>({...d,nome:''}))).map(d=>`<tr><td style="width:72px">${dataBR(k,d.dia)}</td><td>Depósito em dinheiro</td><td class="num" style="width:90px">${fmt(d.valor)}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${relEmprestimos(k)}
     ${pend.length ? `<h2>Pendências (não entram nos totais)</h2><table><tbody>${porDia(pend).map(i=>`<tr><td style="width:72px">${dataBR(k,i.dia)}</td><td>${i.t}</td><td>${esc(i.nome)}</td><td class="num" style="width:90px">${fmt(i.valor)}</td></tr>`).join('')}</tbody></table>` : ''}
     <div class="assinaturas"><div>Responsável pela ${ORG}</div><div>Tesouraria</div></div>
     <div class="rodape">Gerado em ${agora} pelo Painel Financeiro ${ORG}.</div>`;
@@ -786,12 +986,16 @@ function baixarPlanilha() {
     ...porDia(m.entradas).map(i => linha('Entrada', i, 1)),
     ...porDia(m.saidas).map(i => linha('Saída', i, -1)),
     ...porDia(m.depositos.map(d=>({...d,nome:''}))).map(d => ['Depósito caixa→banco', dataBR(k,d.dia), 'Depósito em dinheiro', '', 'Dinheiro', 'Caixa→Banco', 'Confirmado', csvNum(d.valor)]),
+    ...empDoMes(k).rec.map(l => ['Empréstimo recebido', dataBR(k,l.dia), l.nome, 'Empréstimo (dívida)', l.forma, contaDe(l.forma) === 'caixa' ? 'Caixa' : 'Banco', 'Confirmado', csvNum(l.valor)]),
+    ...empDoMes(k).dev.map(d => ['Devolução de empréstimo', dataBR(k,d.dia), d.nome, 'Empréstimo (dívida)', d.forma, contaDe(d.forma) === 'caixa' ? 'Caixa' : 'Banco', 'Confirmado', csvNum(-d.valor)]),
     [],
     ['', '', '', '', '', 'Banco', 'Caixa', 'Total'],
     ['Saldo inicial', dataBR(k,1), '', '', '', csvNum(c.iniB), csvNum(c.iniC), csvNum(c.iniB+c.iniC)],
     ['Entradas recebidas', '', '', '', '', csvNum(c.eB), csvNum(c.eC), csvNum(c.entOk)],
     ['Saídas pagas', '', '', '', '', csvNum(-c.sB), csvNum(-c.sC), csvNum(-c.saiOk)],
     ['Depósitos', '', '', '', '', csvNum(c.dep), csvNum(-c.dep), '0,00'],
+    ['Empréstimos recebidos', '', '', '', '', csvNum(c.empB), csvNum(c.empC), csvNum(c.empB + c.empC)],
+    ['Devolução de empréstimos', '', '', '', '', csvNum(-c.devB), csvNum(-c.devC), csvNum(-(c.devB + c.devC))],
     ['Saldo final', dataBR(k, diasNoMes(k)), '', '', '', csvNum(c.banco), csvNum(c.caixa), csvNum(c.banco+c.caixa)],
   ]);
 }
@@ -807,7 +1011,7 @@ function baixarPlanilhaAno() {
   ]);
 }
 function exportarBackup() {
-  baixarArquivo(`backup-financeiro-${ORG.toLowerCase()}-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(db.meses, null, 2), 'application/json');
+  baixarArquivo(`backup-financeiro-${ORG.toLowerCase()}-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify({meses: db.meses, emprestimos}, null, 2), 'application/json');
 }
 
 function toggleTheme() {
@@ -838,6 +1042,10 @@ function iniciarApp() {
       db.meses[k] = normMes({iniBanco: p.saldoAtual ?? 0, iniCaixa: 0, iniManual: true, entradas: p.entradas, saidas: p.saidas});
       return mesesRef.child(k).set(db.meses[k]);
     });
+  }).then(() => {
+    // Empréstimos ficam ao lado dos meses (painel/emprestimos)
+    empRef = fdb.ref('painel/emprestimos');
+    return empRef.once('value').then(s => { emprestimos = normEmp(s.val()); });
   }).then(() => {
     recalcNextId(); carregado = true;
     document.getElementById('loading').classList.add('hidden');
