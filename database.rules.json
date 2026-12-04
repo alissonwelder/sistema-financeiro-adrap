@@ -1,6 +1,10 @@
 {
   "rules": {
-    ".read": "auth != null && auth.token.email == 'associacaoadrap@gmail.com' && auth.token.email_verified == true",
-    ".write": "auth != null && auth.token.email == 'associacaoadrap@gmail.com' && auth.token.email_verified == true"
+    "painel": {
+      ".read": "auth != null && auth.token.email === 'associacaoadrap@gmail.com' && auth.token.email_verified === true",
+      ".write": "auth != null && auth.token.email === 'associacaoadrap@gmail.com' && auth.token.email_verified === true"
+    },
+    ".read": false,
+    ".write": false
   }
 }
