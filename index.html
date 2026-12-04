@@ -669,7 +669,9 @@ function renderAlertas() {
 }
 
 // Valor que parece digitado errado (ex.: "1.116" lido como 1,116 antes da correção)
-const suspeito = v => v > 0 && (v < 10 || Math.abs(v * 100 - Math.round(v * 100)) > 1e-6);
+// Marca só o que vem do erro antigo do ponto: mais de 2 casas (1,116) ou
+// valor abaixo de R$ 10 com centavos (1,50 de "1.500"). R$ 4,00 do bazar é normal.
+const suspeito = v => v > 0 && (Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 || (v < 10 && Math.abs(v - Math.round(v)) > 1e-6));
 function renderAvisoValor() {
   const m = getMes(mesAtual);
   const ruins = [...m.entradas, ...m.saidas].filter(i => suspeito(i.valor));
